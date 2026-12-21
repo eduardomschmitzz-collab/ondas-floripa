@@ -26,8 +26,14 @@ class Fisica(unittest.TestCase):
             for d in range(0, 360, 15):
                 self.assertTrue(0 <= o.fator_praia(p, d) <= 1)
 
-    def test_energia(self):  # 1 m e 10 s: rho g^2 H^2 T^2 / 32 pi = 98 kJ/m
-        self.assertAlmostEqual(o.energia_kj(1, 10), 98.1, delta=0.2)
+    def test_energia(self):  # Surfguru, 2026-12-21 0h: 1,8 m e 8,5 s = 2039 J e 12 kW
+        self.assertAlmostEqual(o.energia_j(1.8), 2039, delta=10)
+        self.assertAlmostEqual(o.potencia_kw(1.8, 8.5), 12, delta=0.5)
+
+    def test_partes_na_ordem_principal_secundaria_vagas(self):
+        h = {'swell_wave_height': [1.0], 'swell_wave_period': [10], 'swell_wave_direction': [150],
+             'wind_wave_height': [0.5], 'wind_wave_period': [4], 'wind_wave_direction': [20]}
+        self.assertEqual([x[2] for x in o.partes('meteofrance_wave', h, 0)], [150, 20])
 
     def test_quebra_cresce_com_periodo(self):
         self.assertGreater(o.altura_quebra(1, 12), o.altura_quebra(1, 7))

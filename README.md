@@ -12,7 +12,7 @@ A cada hora, uma tarefa do GitHub roda `ondas.py`, que:
 
 1. baixa 4 modelos de onda, 3 de vento e o nível do mar (Open-Meteo);
 2. calcula quanto de cada ondulação chega a cada praia, usando o contorno real da costa (OpenStreetMap);
-3. estima a altura na arrebentação (Komar e Gaughan) e a energia por metro de crista, em kJ;
+3. estima a altura na arrebentação (Komar e Gaughan) e a energia da onda por m² de mar, em joules;
 4. dá a nota: tamanho, vento, período e, com peso pequeno, maré;
 5. publica a página e manda o aviso, se houver 2 horas seguidas com nota 7 ou mais, de dia, hoje ou amanhã.
 

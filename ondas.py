@@ -41,9 +41,14 @@ def altura_quebra(h0, t):
     return 0.39 * 9.81 ** 0.2 * (t * h0 * h0) ** 0.4 if h0 > 0 and t > 0 else 0.0
 
 
-def energia_kj(h0, t):
-    """Energia por metro de crista em um comprimento de onda, em kJ (água profunda)."""
-    return 1025 * 9.81 ** 2 * h0 * h0 * t * t / (32 * pi) / 1000
+def energia_j(h0):
+    """Energia da onda por m² de mar, em joules (rho g Hs² / 16), a mesma medida usada pelo Surfguru."""
+    return 1025 * 9.81 * h0 * h0 / 16
+
+
+def potencia_kw(h0, t):
+    """Potência por metro de frente de onda, em kW (período de energia ~ 0,9 do período de pico)."""
+    return 1025 * 9.81 ** 2 * h0 * h0 * 0.9 * t / (64 * pi) / 1000
 
 
 def rampa(x, pontos):
@@ -143,7 +148,7 @@ def buscar():
             print(f'aviso: modelo {m} indisponível ({e})', file=sys.stderr)
     if len(mar) < 2:
         raise SystemExit('Menos de 2 modelos de onda disponíveis: previsão não atualizada.')
-    mare = baixar('https://marine-api.open-meteo.com/v1/marine', {**coords(MAR[1:2]), 'hourly': 'sea_level_height_msl'})
+    mare = baixar('https://marine-api.open-meteo.com/v1/marine', {**coords(MAR[1:2]), 'hourly': 'sea_level_height_msl,sea_surface_temperature'})
     vento = baixar('https://api.open-meteo.com/v1/forecast',
                    {**coords(VENTO), 'hourly': 'wind_speed_10m,wind_direction_10m,wind_gusts_10m',
                     'models': ','.join(MODELOS_VENTO)})
@@ -183,6 +188,41 @@ def extremos(horas, nivel):
     return out
 
 
+def media_circular(graus):
+    return degrees(atan2(sum(sin(radians(g)) for g in graus), sum(cos(radians(g)) for g in graus))) % 360
+
+
+def mar_aberto(mar, ponto, n):
+    """Mar ao largo de uma região: média dos modelos e, do modelo francês, cada ondulação separada."""
+    r = {k: [] for k in ('altura', 'periodo', 'direcao', 'energia', 'potencia', 'minimo', 'maximo', 'partes')}
+    for i in range(n):
+        res = []
+        for m, pts in mar.items():
+            h = pts[ponto]['hourly']
+            ch = partes(m, h, i)
+            hs = h['wave_height'][i]
+            if ch and hs:
+                _, t, d, _ = max(ch, key=lambda x: x[0] ** 2 * x[1])
+                res.append((hs, t, d))
+        if len(res) < 2:
+            for k in r:
+                r[k].append(None)
+            continue
+        hs, t = (sum(x[k] for x in res) / len(res) for k in (0, 1))
+        fr = mar.get('meteofrance_wave')
+        cada = []
+        if fr:
+            q = fr[ponto]['hourly']
+            for rot, c in (('Principal', 'swell_wave'), ('Secundária', 'secondary_swell_wave'), ('Vagas de vento', 'wind_wave')):
+                a, p, g = (q[f'{c}_{x}'][i] for x in ('height', 'period', 'direction'))
+                if a and a >= 0.1 and p and g is not None:
+                    cada.append([rot, round(a, 1), round(p * 1.2), round(g)])
+        for k, x in zip(r, (round(hs, 2), round(t, 1), round(media_circular([x[2] for x in res])), round(energia_j(hs)),
+                            round(potencia_kw(hs, t), 1), min(x[0] for x in res), max(x[0] for x in res), cada)):
+            r[k].append(x)
+    return r
+
+
 def calcular(mar, mare, vento, ceu, praias, agora):
     horas = ceu['hourly']['time']
     n = len(horas)
@@ -209,7 +249,7 @@ def calcular(mar, mare, vento, ceu, praias, agora):
                     continue
                 h0 = sqrt(sum(a * a for a, _, _ in ch))
                 _, t, d = max(ch, key=lambda x: x[0] ** 2 * x[1])
-                res.append((altura_quebra(h0, t) * p['ajuste'], t, d, energia_kj(h0, t)))
+                res.append((altura_quebra(h0, t) * p['ajuste'], t, d, energia_j(h0)))
             v = ventos[p['ponto']][i]
             if len(res) < 2 or v is None:
                 for k in r:
@@ -217,7 +257,7 @@ def calcular(mar, mare, vento, ceu, praias, agora):
                 continue
             q = len(res)
             h, t, e = (sum(x[k] for x in res) / q for k in (0, 1, 3))
-            d = degrees(atan2(sum(sin(radians(x[2])) for x in res), sum(cos(radians(x[2])) for x in res))) % 360
+            d = media_circular([x[2] for x in res])
             desvio = sqrt(sum((x[0] - h) ** 2 for x in res) / q) / h if h > 0.05 else 0
             dias = (datetime.fromisoformat(horas[i]) - agora.replace(tzinfo=None)).total_seconds() / 86400
             conf = 'baixa' if dias > 5 or desvio > 0.35 else 'alta' if dias <= 2 and desvio <= 0.18 else 'media'
@@ -231,6 +271,7 @@ def calcular(mar, mare, vento, ceu, praias, agora):
         'mare': {'nivel': nivel, 'extremos': extremos(horas, nivel)},
         'vento': [{'vel': [x and round(x[0]) for x in v], 'dir': [x and round(x[1]) for x in v],
                    'rajada': [x and x[2] and round(x[2]) for x in v]} for v in ventos],
+        'mar': [mar_aberto(mar, k, n) for k in range(len(MAR))], 'agua': mare['hourly'].get('sea_surface_temperature'),
         'chuva': ceu['hourly']['precipitation'], 'temp': ceu['hourly']['temperature_2m'], 'praias': saida}
 
 
@@ -272,7 +313,7 @@ def mensagem(dia, lista, agora):
     for x in top[:3]:
         vento = 'vento fraco' if x['vento'] == 'fraco' else f"vento {x['vento']} {x['vel']} km/h"
         linhas.append(f"{x['praia']}: nota {x['nota']}, das {x['de']}h às {x['ate']}h. {x['altura']:.1f} m, "
-                      f"{x['periodo']:.0f} s, {x['energia']} kJ, {vento}")
+                      f"{x['periodo']:.0f} s, {x['energia']} J, {vento}")
     if SITE:
         linhas.append(SITE)
     return '\n'.join(linhas)
