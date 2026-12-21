@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ondas Floripa</title><meta name="description" content="Previsão de surfe para 14 praias de Florianópolis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5563'/%3E%3Cpath d='M4 21c5 0 5-5 10-5s5 5 10 5 4-2 4-2' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#f3f8f8;--card:#fff;--ink:#0d2b33;--mut:#51707a;--line:#d5e3e5;--sea:#0b5563;--on:#fff;--warn:#8a4b00;--warnbg:#fff0d6;
+--n0:#e6eeef;--n1:#bfdde0;--n2:#7fbcc4;--n3:#2f8c99;--n4:#0b5563;--t0:#0d2b33;--t3:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#081b21;--card:#0f2a32;--ink:#e4f1f3;--mut:#98b6bd;--line:#214650;--sea:#7fd3de;--on:#06262d;--warn:#ffd08a;--warnbg:#3d2c10;
+--n0:#17343c;--n1:#1f505b;--n2:#2b7987;--n3:#55aeba;--n4:#a6e6ee;--t0:#e4f1f3;--t3:#06262d}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.w{max-width:960px;margin:auto;padding:0 16px}header{background:#0b5563;color:#fff;padding:22px 0 26px}
+h1{margin:0;font-size:22px}h2{font-size:20px;margin:30px 0 8px}#topo{font-size:clamp(26px,6vw,40px);line-height:1.12;font-weight:750;margin:16px 0 6px;text-wrap:balance}
+header p{margin:0;color:#d3e9ec}.mut,small{color:var(--mut);font-size:14px}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px}button,select,input,textarea,.bt{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px}
+button,.bt{cursor:pointer;font-weight:600}.dias button{flex:none;text-align:left;line-height:1.25}.dias button[aria-pressed=true],.pri{background:var(--sea);color:var(--on);border-color:var(--sea)}
+.dias small{color:inherit;display:block;font-weight:400}:focus-visible{outline:3px solid var(--n3);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+details.card>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:52px 1fr;gap:4px 12px;align-items:center}summary::-webkit-details-marker{display:none}
+.nt{font-size:24px;font-weight:750;border-radius:10px;text-align:center;padding:7px 0;font-variant-numeric:tabular-nums}
+.nm{font-weight:700;font-size:18px;line-height:1.25}.fx{grid-column:1/-1;display:flex;gap:2px;margin-top:6px}.fx i{flex:1;height:26px;border-radius:4px;font:12px/26px system-ui;text-align:center}
+.fx i.x{opacity:.35}.q0{background:var(--n0);color:var(--t0)}.q1{background:var(--n1);color:var(--t0)}.q2{background:var(--n2);color:#06262d}.q3{background:var(--n3);color:var(--t3)}.q4{background:var(--n4);color:var(--t3)}
+.sc{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+.leg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 10px}.leg b{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+svg{display:block;width:100%;height:190px;touch-action:pan-y}svg text{fill:var(--mut);font:13px system-ui}svg .f{fill:var(--ink);font-weight:600}
+#velho{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:10px;margin-top:14px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label{font-size:14px;font-weight:600}label>*{display:block;width:100%;margin-top:4px;font-weight:400}form .all{grid-column:1/-1}
+footer{padding:20px 0 50px}a{color:inherit}
+</style></head><body>
+<header><div class="w"><h1>Ondas Floripa</h1><div id="topo">Carregando a previsão…</div><p id="sub"></p></div></header>
+<main class="w"><div id="velho" role="status" hidden></div><nav class="dias" id="dias" aria-label="Dia"></nav>
+<h2>Praias</h2><p class="leg" id="leg"></p><div id="praias"></div>
+<h2>Maré</h2><div class="card"><p class="mut" id="mtx" style="margin:0 0 6px"></p><div id="mare"></div></div>
+<h2>Como o mar estava de verdade?</h2><div class="card"><form id="reg">
+<label>Praia<select name="praia"></select></label><label>Dia e hora<input name="quando" type="datetime-local" required></label>
+<label>Altura real (m)<input name="altura" type="number" min="0" max="6" step="0.1" inputmode="decimal" required></label><label>Sua nota (0 a 10)<input name="nota" type="number" min="0" max="10" step="0.5" inputmode="decimal" required></label>
+<label class="all">Observação (fica pública; não escreva dados pessoais)<input name="obs" maxlength="300"></label><button class="pri all">Registrar no GitHub</button></form>
+<p class="mut" style="margin:10px 0 0">Abre um registro pronto no GitHub; entre na sua conta e confirme. É com isso que a previsão de cada praia é ajustada.</p></div>
+<footer class="mut"><p><b>Não use como avaliação de segurança.</b> A previsão não enxerga correntes nem bancos de areia. Confira o mar e a sinalização dos guarda-vidas.</p>
+<p>Altura é a estimativa na arrebentação. Energia é por metro de crista, em kJ, e pode diferir da de outros sites. A maré vem de um modelo global, em relação ao nível médio, e não substitui a tábua da Marinha.</p>
+<p id="fonte"></p></footer></main>
+<script>
+const $=s=>document.querySelector(s),REPO='eduardomschmitzz-collab/ondas-floripa';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const nf=(n,d=1)=>n==null?'–':n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const q=n=>n>=8?4:n>=7?3:n>=5?2:n>=3?1:0,PAL=['ruim','fraco','razoável','bom','muito bom'];
+const DIR=['N','NE','L','SE','S','SO','O','NO'],rosa=g=>g==null?'':DIR[Math.round(g/45)%8];
+const VT={terral:'terral',lateral:'lateral',maral:'maral',fraco:'fraco'},CF={alta:'alta',media:'média',baixa:'baixa'};
+// Horário de Floripa, mesmo que o aparelho esteja em outro fuso
+const agora=()=>new Date(Date.now()-3*36e5).toISOString().slice(0,16);
+let D,dia;const abertas=new Set();
+const nomeDia=d=>{const h=agora().slice(0,10),a=new Date(Date.parse(h)+864e5).toISOString().slice(0,10);return d===h?'Hoje':d===a?'Amanhã':new Date(d+'T12:00Z').toLocaleDateString('pt-BR',{weekday:'long',timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())};
+const horasDe=d=>D.horas.map((h,i)=>[h,i]).filter(([h])=>h.startsWith(d)&&+h.slice(11,13)>=5&&+h.slice(11,13)<=20);
+const vale=h=>h.slice(0,13)>=agora().slice(0,13);
+const luz=h=>{const s=D.sol.find(x=>x[0].startsWith(h.slice(0,10)));return s&&h>=s[0]&&h<=s[1]};
+function melhor(p,d){let b=null;for(const[h,i]of horasDe(d))if(vale(h)&&luz(h)&&p.nota[i]!=null&&(b==null||p.nota[i]>p.nota[b]))b=i;return b}
+function janela(p,b){let a=b,z=b;const ok=i=>D.horas[i]?.startsWith(dia)&&vale(D.horas[i])&&luz(D.horas[i])&&p.nota[i]>=p.nota[b]-.7;while(ok(a-1))a--;while(ok(z+1))z++;const h=i=>+D.horas[i].slice(11,13)+'h';return a===z?'às '+h(a):`das ${h(a)} às ${h(z)}`}
+const vento=(p,i)=>{const v=D.vento[p.ponto];return`${v.vel[i]} km/h ${rosa(v.dir[i])}`};
+function desenha(){
+ const ds=[...new Set(D.horas.map(h=>h.slice(0,10)))].filter(d=>d>=agora().slice(0,10)&&(d!==agora().slice(0,10)||D.praias.some(p=>melhor(p,d)!=null)));
+ if(!ds.length){$('#topo').textContent='Previsão vencida';return}
+ if(!ds.includes(dia))dia=ds[0];
+ $('#dias').innerHTML=ds.map(d=>{const m=Math.max(...D.praias.map(p=>p.nota[melhor(p,d)]??0));return`<button data-d="${d}" aria-pressed="${d===dia}">${nomeDia(d)}<small>${d.slice(8)}/${d.slice(5,7)} · até ${nf(m)}</small></button>`}).join('');
+ const r=D.praias.map(p=>[p,melhor(p,dia)]).filter(x=>x[1]!=null).sort((a,b)=>b[0].nota[b[1]]-a[0].nota[a[1]]);
+ if(r.length){const[p,b]=r[0],n=p.nota[b];
+ $('#topo').textContent=n>=D.nota_aviso?`${nomeDia(dia)} tem mar bom: ${p.nome}, ${janela(p,b)}`:n>=5?`${nomeDia(dia)}, mar razoável. Melhor opção: ${p.nome}, ${janela(p,b)}`:`${nomeDia(dia)}, o mar não ajuda. A menos pior é ${p.nome}`;
+ $('#sub').textContent=`Nota ${nf(n)} · ${nf(p.altura[b])} m · ${nf(p.periodo[b],0)} s de ${rosa(p.direcao[b])} · ${p.energia[b]} kJ · vento ${VT[p.tipo_vento[b]]}, ${vento(p,b)} · confiança ${CF[p.confianca[b]]}`}
+ $('#praias').innerHTML=r.map(([p,b])=>{const n=p.nota[b],hs=horasDe(dia);return`<details class="card" data-p="${esc(p.nome)}" ${abertas.has(p.nome)?'open':''}><summary><span class="nt q${q(n)}">${nf(n)}</span><span><span class="nm">${esc(p.nome)}</span><br><span class="mut">${janela(p,b)} · ${nf(p.altura[b])} m · ${nf(p.periodo[b],0)} s · ${p.energia[b]} kJ · vento ${VT[p.tipo_vento[b]]}</span></span>
+ <span class="fx" aria-hidden="true">${hs.map(([h,i])=>`<i class="q${q(p.nota[i])} ${vale(h)?'':'x'}" title="${h.slice(11,13)}h: nota ${nf(p.nota[i])}">${+h.slice(11,13)}</i>`).join('')}</span></summary>
+ <div class="sc"><table><thead><tr><th>Hora</th><th>Nota</th><th>Altura</th><th>Período</th><th>Ondulação</th><th>Energia</th><th>Vento</th><th>Rajada</th><th>Tipo</th><th>Confiança</th></tr></thead><tbody>${hs.map(([h,i])=>`<tr><td>${h.slice(11,13)}h</td><td><b>${nf(p.nota[i])}</b></td><td>${nf(p.altura[i])} m</td><td>${nf(p.periodo[i])} s</td><td>${rosa(p.direcao[i])}</td><td>${p.energia[i]??'–'} kJ</td><td>${vento(p,i)}</td><td>${D.vento[p.ponto].rajada[i]??'–'}</td><td>${VT[p.tipo_vento[i]]??'–'}</td><td>${CF[p.confianca[i]]??'–'}</td></tr>`).join('')}</tbody></table></div></details>`}).join('');
+ mare()}
+function mare(){const ex=D.mare.extremos.filter(e=>e.hora.startsWith(dia)),pt=D.horas.map((h,i)=>[h,D.mare.nivel[i]]).filter(([h,v])=>h.startsWith(dia)&&v!=null).map(([h,v])=>[+h.slice(11,13),v]);
+ $('#mtx').textContent=ex.map(e=>`${e.tipo==='cheia'?'Cheia':'Seca'} ${e.hora.slice(11,16)} (${e.nivel>0?'+':''}${nf(e.nivel,2)} m)`).join(' · ');
+ const W=$('#mare').clientWidth||320,H=190,vs=pt.map(x=>x[1]),lo=Math.min(...vs),hi=Math.max(...vs),X=h=>14+h/23*(W-28),Y=v=>30+(hi-v)/((hi-lo)||1)*(H-86);
+ const now=dia===agora().slice(0,10)?+agora().slice(11,13)+ +agora().slice(14,16)/60:null,L=pt.map(([h,v])=>`${X(h).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+ $('#mare').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva da maré do dia"><polygon points="${X(pt[0][0])},${H-26} ${L} ${X(pt.at(-1)[0])},${H-26}" fill="var(--n1)" opacity=".5"/><polyline points="${L}" fill="none" stroke="var(--n3)" stroke-width="2"/>${now!=null&&now<=23?`<line x1="${X(now)}" x2="${X(now)}" y1="16" y2="${H-26}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:''}${ex.map(e=>{const h=+e.hora.slice(11,13)+e.hora.slice(14,16)/60,x=X(Math.min(h,23));return`<circle cx="${x}" cy="${Y(e.nivel)}" r="4" fill="var(--n3)" stroke="var(--card)" stroke-width="2"/><text class="f" x="${Math.max(22,Math.min(W-22,x))}" y="${Y(e.nivel)+(e.tipo==='cheia'?-10:20)}" text-anchor="middle">${e.hora.slice(11,16)}</text>`}).join('')}${[0,6,12,18,23].map(h=>`<text x="${X(h)}" y="${H-6}" text-anchor="middle">${h}h</text>`).join('')}<g id="mira" hidden><line y1="16" y2="${H-26}" stroke="var(--mut)"/><text class="f" y="13" text-anchor="middle"></text></g></svg>`;
+ const s=$('#mare svg'),m=$('#mira');m.style.display='none';s.onpointermove=e=>{const h=Math.max(0,Math.min(23,Math.round((e.clientX-s.getBoundingClientRect().left-14)/(W-28)*23))),v=pt.find(x=>x[0]===h);if(!v)return;m.style.display='';const l=m.querySelector('line'),t=m.querySelector('text');l.setAttribute('x1',X(h));l.setAttribute('x2',X(h));t.setAttribute('x',Math.max(50,Math.min(W-50,X(h))));t.textContent=`${h}h: ${nf(v[1],2)} m`};s.onpointerleave=()=>m.style.display='none'}
+$('#leg').innerHTML=['0 a 2,9','3 a 4,9','5 a 6,9','7 a 7,9','8 a 10'].map((t,i)=>`<span><b class="q${i}"></b>${t} ${PAL[i]}</span>`).join('');
+$('#dias').onclick=e=>{const b=e.target.closest('[data-d]');if(b){dia=b.dataset.d;desenha()}};
+$('#praias').addEventListener('toggle',e=>{const n=e.target.dataset.p;e.target.open?abertas.add(n):abertas.delete(n)},true);
+let larg=innerWidth;addEventListener('resize',()=>{if(D&&innerWidth!==larg){larg=innerWidth;mare()}});
+$('#reg').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),p=D.praias.find(x=>x.nome===f.praia),i=D.horas.indexOf(f.quando.slice(0,13)+':00');
+ const prev=i<0?'fora do período da previsão atual':JSON.stringify({altura:p.altura[i],periodo:p.periodo[i],direcao:p.direcao[i],energia:p.energia[i],nota:p.nota[i],vento:D.vento[p.ponto].vel[i],vento_dir:D.vento[p.ponto].dir[i],gerado:D.gerado});
+ const u=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(`Mar real: ${f.praia} ${f.quando}`)}&body=${encodeURIComponent(`praia: ${f.praia}\nquando: ${f.quando}\naltura_real: ${f.altura}\nnota_real: ${f.nota}\nobs: ${f.obs}\nprevisto: ${prev}`)}`;
+ if(!open(u,'_blank','noopener'))return};
+async function carrega(){try{const r=await fetch('dados.json?t='+Math.floor(Date.now()/3e5));if(!r.ok)throw 0;D=await r.json();
+ const h=(Date.now()-Date.parse(D.gerado))/36e5,v=$('#velho');v.hidden=h<6;v.textContent=`Atenção: a previsão está sem atualizar há ${Math.round(h)} horas.`;
+ $('#fonte').innerHTML=`Atualizado em ${D.gerado.slice(8,10)}/${D.gerado.slice(5,7)} às ${D.gerado.slice(11,16)}, com ${D.modelos_mar.length} modelos de onda. Dados: <a href="https://open-meteo.com/">Open-Meteo</a> e <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. <a href="https://github.com/${REPO}">Código</a>`;
+ const s=$('#reg [name=praia]');if(!s.options.length){s.innerHTML=D.praias.map(p=>`<option>${esc(p.nome)}</option>`).join('');$('#reg [name=quando]').value=agora()}
+ desenha()}catch(e){if(!D)$('#topo').textContent='Não foi possível carregar a previsão. Tente de novo em alguns minutos.'}}
+carrega();setInterval(carrega,6e5);
+</script></body></html>

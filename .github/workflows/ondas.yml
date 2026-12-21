@@ -1,0 +1,42 @@
+name: Atualizar previsão
+on:
+  schedule:
+    - cron: '23 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: ondas
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes
+        run: python3 -m unittest -q
+      - name: Previsão e avisos
+        run: python3 ondas.py --avisar
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          CALLMEBOT_FONE: ${{ secrets.CALLMEBOT_FONE }}
+          CALLMEBOT_CHAVE: ${{ secrets.CALLMEBOT_CHAVE }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publicar
+        uses: actions/deploy-pages@v4
+      # O GitHub desliga agendamentos após 60 dias sem commits; reativar evita isso.
+      - name: Manter o agendamento ligado
+        run: gh workflow enable ondas.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
